@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Retro Hack Simulation — Entertainment Only</title>
+    <style>
+      /* Retro "hacker" terminal aesthetic */
+      :root {
+        --bg: #060606;
+        --panel: #0b1b12;
+        --accent: #00ff77;
+        --muted: #4fbf8c;
+        --danger: #ff4d4d;
+        --glass: rgba(255, 255, 255, 0.03);
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: "Courier New", monospace;
+        background: linear-gradient(180deg, #020202 0%, #051212 100%);
+        color: var(--accent);
+      }
+      .app {
+        max-width: 1200px;
+        margin: 18px auto;
+        padding: 18px;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.35),
+          rgba(0, 0, 0, 0.6)
+        );
+        border-radius: 8px;
+        box-shadow: 0 6px 40px rgba(0, 0, 0, 0.6),
+          inset 0 1px 0 rgba(255, 255, 255, 0.02);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #071 0%, #003320 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #001;
+        font-weight: 800;
+        font-size: 18px;
+        box-shadow: 0 2px 12px rgba(0, 255, 136, 0.05),
+          inset 0 -6px 30px rgba(0, 0, 0, 0.6);
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--accent);
+        letter-spacing: 1px;
+      }
+      .subtitle {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .search {
+        background: var(--glass);
+        border: 1px solid rgba(0, 255, 120, 0.06);
+        padding: 10px 12px;
+        border-radius: 6px;
+        color: var(--accent);
+        min-width: 320px;
+      }
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .card {
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.25),
+          rgba(0, 0, 0, 0.45)
+        );
+        border: 1px solid rgba(0, 255, 120, 0.06);
+        padding: 12px;
+        border-radius: 6px;
+        min-height: 80px;
+        cursor: pointer;
+        transition: transform 0.08s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+      }
+      .card h3 {
+        margin: 0;
+        color: #9ff7b8;
+        font-size: 14px;
+        letter-spacing: 0.6px;
+      }
+      .card h2 {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .card .num {
+        font-size: 11px;
+        color: #9ad9b8;
+        margin-top: 6px;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+      .pin-box {
+        width: 420px;
+        background: #02110b;
+        border: 1px solid rgba(0, 255, 120, 0.09);
+        padding: 18px;
+        border-radius: 8px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+      }
+      .pin-box h2 {
+        margin: 0;
+        color: var(--accent);
+      }
+      .pin-input {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      input[type="password"] {
+        flex: 1;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        background: transparent;
+        color: var(--accent);
+        font-size: 16px;
+      }
+      button {
+        background: linear-gradient(180deg, #00c37a, #007642);
+        border: none;
+        color: #001;
+        padding: 10px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      button.secondary {
+        background: transparent;
+        border: 1px solid rgba(0, 255, 120, 0.06);
+        color: var(--muted);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+        margin-left: 6px;
+      }
+      /* Modal */
+      .modal {
+        width: 720px;
+        background: #081615;
+        border-radius: 8px;
+        padding: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: 0 12px 60px rgba(0, 0, 0, 0.8);
+      }
+      .warn {
+        color: var(--danger);
+        font-weight: 700;
+      }
+      .profile {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        margin-top: 12px;
+      }
+      .avatar {
+        width: 110px;
+        height: 110px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #002 0%, #004 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #0f5;
+        font-size: 26px;
+      }
+      .profile .meta {
+        flex: 1;
+      }
+      .input-blk {
+        background: #06130f;
+        padding: 10px;
+        border-radius: 8px;
+        margin-top: 8px;
+        border: 1px dashed rgba(0, 255, 120, 0.04);
+      }
+      .btn-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .done {
+        background: linear-gradient(180deg, #ff9800, #ff6f00);
+        color: #101;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: none;
+        font-weight: 800;
+      }
+      .log {
+        background: #051312;
+        border-radius: 6px;
+        padding: 8px;
+        color: var(--muted);
+        margin-top: 10px;
+        font-size: 13px;
+        height: 58px;
+        overflow: auto;
+      }
+      /* final danger animation */
+      .danger-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 12px;
+        padding: 18px;
+        background: linear-gradient(135deg, #220000, #330000);
+        border-radius: 10px;
+        color: #ffbaba;
+        border: 3px solid rgba(255, 50, 50, 0.2);
+      }
+      .big {
+        font-size: 20px;
+        font-weight: 800;
+        color: #ffbfbf;
+      }
+      /* loading bar */
+      .loading {
+        width: 100%;
+        height: 12px;
+        background: #02241f;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.02);
+      }
+      .bar {
+        height: 100%;
+        background: linear-gradient(90deg, #00ff6a, #00bfa0);
+        width: 0%;
+      }
+      footer {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      /* responsive */
+      @media (max-width: 720px) {
+        .modal {
+          width: 92%;
+        }
+        .pin-box {
+          width: 92%;
+        }
+        .search {
+          min-width: unset;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" role="main" aria-labelledby="title">
+      <header>
+        <div class="logo">CRT</div>
+        <div>
+          <h1 id="title">RETRO NODE - SIMULATION</h1>
+          <div class="subtitle">
+            Entertainment-only simulation. This page does not hack, access or
+            interact with any real accounts.
+          </div>
+        </div>
+      </header>
+
+      <div class="controls">
+        <input
+          id="search"
+          class="search"
+          placeholder="Search cards by number, heading, or 'FcA1e'..."
+        />
+        <div class="small muted">
+          Cards: <span id="count">0</span> • Showing:
+          <span id="showing">0</span>
+        </div>
+        <button id="shuffle" class="secondary" title="Jump to a random card">
+          RANDOM JUMP
+        </button>
+      </div>
+
+      <div class="cards" id="cards" aria-live="polite"></div>
+
+      <footer>
+        Design inspired by old terminals. PIN-protected on load. Pin required:
+        <strong>99901</strong>
+      </footer>
+    </div>
+
+    <!-- PIN overlay -->
+    <div id="pinOverlay" class="overlay" role="dialog" aria-modal="true">
+      <div class="pin-box">
+        <h2>ENTER ACCESS PIN</h2>
+        <div class="muted">
+          Pin required to enter — (simulation). Use <strong>99901</strong>.
+        </div>
+        <div class="pin-input">
+          <input id="pinInput" type="password" placeholder="enter pin" />
+          <button id="pinBtn">ENTER</button>
+          <button id="pinGuest" class="secondary">GUEST (view only)</button>
+        </div>
+        <div style="margin-top: 10px; color: var(--muted); font-size: 12px">
+          This is a mock interface for visual/entertainment purposes only. Do
+          not use for real attacks.
+        </div>
+      </div>
+    </div>
+
+    <!-- Generic modal container -->
+    <div id="modal" class="overlay" style="display: none"></div>
+
+    <script>
+      /*
+  Fake "hacker" UI simulation
+  - PIN gate requires 99901 (client-side only)
+  - Generates 10,000 cards (virtualized approach: only render page chunks)
+  - Search filters across generated data
+  - Special card "FcA1e" behaves differently:
+      • First time: run processing -> show PROCESS COMPLETED -> set localStorage flag
+      • After page reload, clicking FcA1e shows the SNAP WARNING immediately
+  - Clicking other cards shows "you are not allowed"
+  -- All purely client-side, no real hacking
+*/
+
+      (() => {
+        const PIN = "99901";
+        const TOTAL = 10000;
+        const PAGE_SIZE = 200; // render in chunks for performance
+        const cardsDiv = document.getElementById("cards");
+        const countEl = document.getElementById("count");
+        const showingEl = document.getElementById("showing");
+        const searchInput = document.getElementById("search");
+        const pinOverlay = document.getElementById("pinOverlay");
+        const pinInput = document.getElementById("pinInput");
+        const pinBtn = document.getElementById("pinBtn");
+        const pinGuest = document.getElementById("pinGuest");
+        const modal = document.getElementById("modal");
+        const shuffleBtn = document.getElementById("shuffle");
+
+        // localStorage key for the special card
+        const LS_KEY = "fca1e_completed_v1";
+
+        // small pool of sample headings / text to mix
+        const headings = [
+          "ALPHA NODE",
+          "BACKTRACE",
+          "SYS. CORE",
+          "NULL ROUTE",
+          "GATEWAY",
+          "TUNNEL",
+          "PACKET SWEEP",
+          "STACKDUMP",
+          "PHASE SHIFT",
+          "CRYPT SEED",
+          "ECHO TRACE",
+          "REMOTE",
+          "NEXUS",
+          "SYN SCAN",
+          "BLACKBOX",
+          "FIREWALL",
+        ];
+        const h2Suffix = [
+          "NET. HACKED",
+          "INTRUSION",
+          "BREACH",
+          "COMPROMISED",
+          "EXFIL",
+          "TERMINAL",
+          "ACCESS",
+        ];
+
+        // We'll create a lightweight array of metadata for TOTAL cards
+        const data = new Array(TOTAL);
+        // ensure exactly one special card named "FcA1e" inserted at a random index
+        const specialIndex = Math.floor(Math.random() * (TOTAL - 1));
+        for (let i = 0; i < TOTAL; i++) {
+          if (i === specialIndex) {
+            data[i] = {
+              id: i + 1,
+              heading: "FcA1e",
+              sub: getRandomH2(),
+              number: randomNumberString(12),
+              special: true,
+            };
+            continue;
+          }
+          data[i] = {
+            id: i + 1,
+            heading:
+              headings[(i + 3) % headings.length] +
+              " " +
+              (Math.floor(Math.random() * 999) + 1),
+            sub: getRandomH2(),
+            number: randomNumberString(12),
+            special: false,
+          };
+        }
+
+        function getRandomH2() {
+          return (
+            h2Suffix[Math.floor(Math.random() * h2Suffix.length)] +
+            (Math.random() < 0.25 ? " • NET" : "")
+          );
+        }
+        function randomNumberString(len) {
+          let s = "";
+          for (let i = 0; i < len; i++) s += Math.floor(Math.random() * 10);
+          return s;
+        }
+
+        // display counts
+        countEl.textContent = TOTAL;
+
+        // simple rendering with pagination + filter
+        let filtered = data; // currently visible dataset
+        let renderOffset = 0;
+
+        function renderChunk(resetScroll) {
+          // clear and render first PAGE_SIZE of filtered
+          cardsDiv.innerHTML = "";
+          const toRender = Math.min(filtered.length, PAGE_SIZE);
+          for (let i = 0; i < toRender; i++) {
+            const item = filtered[i];
+            const c = document.createElement("div");
+            c.className = "card";
+            c.tabIndex = 0;
+            c.dataset.index = item.id;
+            c.innerHTML = `<h3>${escapeHtml(item.heading)}</h3><h2>${escapeHtml(
+              item.sub
+            )}</h2><div class="num">${escapeHtml(item.number)}</div>`;
+            c.addEventListener("click", () => onCardClick(item));
+            c.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") onCardClick(item);
+            });
+            cardsDiv.appendChild(c);
+          }
+          showingEl.textContent = toRender;
+          // if more results than chunk, show a small 'load more' card at end
+          if (filtered.length > PAGE_SIZE) {
+            const more = document.createElement("div");
+            more.className = "card";
+            more.style.display = "flex";
+            more.style.alignItems = "center";
+            more.style.justifyContent = "center";
+            more.innerHTML = `<div style="text-align:center;color:var(--muted)"><div><strong>+ ${
+              filtered.length - PAGE_SIZE
+            } more</strong></div><div style="font-size:12px;margin-top:6px">Click to load 200 more</div></div>`;
+            more.addEventListener("click", loadMore);
+            cardsDiv.appendChild(more);
+          }
+          if (resetScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function loadMore() {
+          // append next PAGE_SIZE items (start from currently rendered count)
+          const currently = cardsDiv.querySelectorAll(".card").length;
+          const toAppend = Math.min(
+            filtered.length -
+              (currently - (filtered.length > PAGE_SIZE ? 1 : 0)),
+            PAGE_SIZE
+          );
+          const startIndex = currently - (filtered.length > PAGE_SIZE ? 1 : 0);
+          // remove the "more" card if exists
+          const moreCard =
+            cardsDiv.querySelectorAll(".card")[
+              cardsDiv.querySelectorAll(".card").length - 1
+            ];
+          if (moreCard && moreCard.textContent.includes("more"))
+            moreCard.remove();
+          for (let i = 0; i < toAppend; i++) {
+            const item = filtered[startIndex + i];
+            const c = document.createElement("div");
+            c.className = "card";
+            c.tabIndex = 0;
+            c.dataset.index = item.id;
+            c.innerHTML = `<h3>${escapeHtml(item.heading)}</h3><h2>${escapeHtml(
+              item.sub
+            )}</h2><div class="num">${escapeHtml(item.number)}</div>`;
+            c.addEventListener("click", () => onCardClick(item));
+            c.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") onCardClick(item);
+            });
+            cardsDiv.appendChild(c);
+          }
+          showingEl.textContent =
+            cardsDiv.querySelectorAll(".card").length -
+            (filtered.length > PAGE_SIZE ? 0 : 0);
+          // re-add more card if still remaining
+          const rendered = cardsDiv.querySelectorAll(".card").length;
+          if (filtered.length > rendered) {
+            const more = document.createElement("div");
+            more.className = "card";
+            more.style.display = "flex";
+            more.style.alignItems = "center";
+            more.style.justifyContent = "center";
+            more.innerHTML = `<div style="text-align:center;color:var(--muted)"><div><strong>+ ${
+              filtered.length - rendered
+            }</strong></div><div style="font-size:12px;margin-top:6px">Click to load more</div></div>`;
+            more.addEventListener("click", loadMore);
+            cardsDiv.appendChild(more);
+          }
+        }
+
+        function onCardClick(item) {
+          if (item.special) {
+            showFcA1eModal(item);
+          } else {
+            showNotAllowedModal(item);
+          }
+        }
+
+        function showNotAllowedModal(item) {
+          modal.style.display = "flex";
+          modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h2 style="margin:0;color:var(--accent)">${escapeHtml(
+            item.heading
+          )}</h2>
+          <div class="muted">Card #${item.id} • ${escapeHtml(item.number)}</div>
+        </div>
+        <div><button id="closeX" class="secondary">CLOSE</button></div>
+      </div>
+      <div style="margin-top:12px" class="warn">You are not allowed to get in the page — warning: you are not admin.</div>
+      <div class="log" style="margin-top:12px">ACCESS DENIED\nAttempt recorded.\nDo not attempt to access protected systems.</div>
+    </div>`;
+          document
+            .getElementById("closeX")
+            .addEventListener("click", () => (modal.style.display = "none"));
+          modal.addEventListener("click", (e) => {
+            if (e.target === modal) modal.style.display = "none";
+          });
+        }
+
+        // Show the special FcA1e modal. If the flag is set in localStorage,
+        // show the SNAP warning immediately (this is the 'after reload' behavior).
+        function showFcA1eModal(item) {
+          const completed = localStorage.getItem(LS_KEY) === "true";
+
+          if (completed) {
+            // After page reload (flag present) -> immediately show warning modal
+            showSnapBlocked();
+            return;
+          }
+
+          // First-time flow: show profile + allow DONE which triggers the processing
+          modal.style.display = "flex";
+          modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h2 style="margin:0;color:var(--accent)">FcA1e — PROFILE</h2>
+          <div class="muted">Special mock profile • Card #${item.id}</div>
+        </div>
+        <div><button id="closeX2" class="secondary">CLOSE</button></div>
+      </div>
+
+      <div class="profile">
+        <div class="avatar">Fc</div>
+        <div class="meta">
+          <div style="font-size:18px;color:#9ff7b8">fc_a1e</div>
+          <div class="muted">user: fc_a1e@example (mock)</div>
+
+          <div class="input-blk" style="margin-top:12px">
+            <div style="font-size:13px;color:var(--muted)">Reset password (mock)</div>
+            <input id="newPass" placeholder="new password" style="width:100%;margin-top:8px;padding:8px;border-radius:6px;background:#02110b;border:1px solid rgba(255,255,255,0.02);color:var(--accent)" />
+          </div>
+
+          <div class="input-blk">
+            <div style="font-size:13px;color:var(--muted)">Reset name (mock)</div>
+            <input id="newName" placeholder="new display name" style="width:100%;margin-top:8px;padding:8px;border-radius:6px;background:#02110b;border:1px solid rgba(255,255,255,0.02);color:var(--accent)" />
+          </div>
+
+          <div class="btn-row">
+            <button id="doneBtn" class="done">DONE</button>
+            <button id="cancelBtn" class="secondary">CANCEL</button>
+          </div>
+
+          <div id="fcLog" class="log" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>`;
+
+          document
+            .getElementById("closeX2")
+            .addEventListener("click", () => (modal.style.display = "none"));
+          document
+            .getElementById("cancelBtn")
+            .addEventListener("click", () => (modal.style.display = "none"));
+          document
+            .getElementById("doneBtn")
+            .addEventListener("click", () => doFcSequence(item));
+        }
+
+        // First-time processing sequence -> show "PROCESS COMPLETED" and set LS flag.
+        function doFcSequence(item) {
+          const log = document.getElementById("fcLog");
+          log.textContent = "You are enter in id of snap\n";
+          appendLog(log, "we are processing the id V1ks");
+          // show a loading bar modal then final "PROCESS COMPLETED"
+          showLoadingSequence().then(() => {
+            // After processing completes, show a success/completed modal
+            modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" style="text-align:center">
+              <h2 style="margin:0;color:var(--accent)">PROCESS COMPLETED</h2>
+              <div class="muted" style="margin-top:8px">Operation finished (simulation).</div>
+              <div style="margin-top:12px" class="loading"><div class="bar" style="width:100%"></div></div>
+              <div style="margin-top:12px" class="danger-wrap" aria-hidden="true">
+                <div class="big" style="color:#bfffbf">Completed (mock)</div>
+                <div style="font-size:13px;color:#f2dede">This was a simulation. No real systems were accessed.</div>
+              </div>
+              <div style="margin-top:12px"><button id="completeClose" class="secondary">CLOSE</button></div>
+            </div>`;
+
+            // mark as completed so after a reload the next click shows the warning
+            try {
+              localStorage.setItem(LS_KEY, "true");
+            } catch (e) {
+              // if localStorage unavailable, silently ignore (simulation still works for this session)
+            }
+
+            document
+              .getElementById("completeClose")
+              .addEventListener("click", () => (modal.style.display = "none"));
+          });
+        }
+
+        // After the page has been reloaded and LS flag is set, this shows immediate warning
+        function showSnapBlocked() {
+          modal.style.display = "flex";
+          modal.innerHTML = `<div class="modal">
+        <div style="text-align:center">
+          <h2 class="warn">WARNING: SNAP DETECT</h2>
+          <div class="muted" style="margin-top:6px">Snap service blocked this action from this web UI (simulation).</div>
+          <div style="margin-top:12px" class="loading"><div class="bar" style="width:100%"></div></div>
+          <div style="margin-top:12px" class="danger-wrap">
+            <div class="big">Sorry — we can't hack Snapchat</div>
+            <div style="font-size:13px;color:#f2dede">This was a simulation. Do not attempt to access or manipulate others' accounts.</div>
+            <div style="margin-top:6px"><button id="finalClose" class="secondary">CLOSE</button></div>
+          </div>
+        </div>
+      </div>`;
+          document
+            .getElementById("finalClose")
+            .addEventListener("click", () => (modal.style.display = "none"));
+        }
+
+        function showLoadingSequence() {
+          return new Promise((res) => {
+            // show an intermediate loader for ~2.2s then resolve
+            modal.innerHTML = `<div class="modal" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <h2 style="color:var(--accent)">PROCESSING ID V1ks</h2>
+        <div class="loading"><div id="progressBar" class="bar" style="width:0%"></div></div>
+        <div class="muted">Please wait — simulation</div>
+      </div>`;
+            let pct = 0;
+            const pb = document.getElementById("progressBar");
+            const t = setInterval(() => {
+              pct += Math.floor(Math.random() * 18) + 8;
+              if (pct > 100) pct = 100;
+              pb.style.width = pct + "%";
+              if (pct >= 100) {
+                clearInterval(t);
+                setTimeout(res, 1200000);
+              }
+            }, 180);
+          });
+        }
+
+        function appendLog(el, text) {
+          el.textContent += text + "\n";
+        }
+
+        // search handling
+        searchInput.addEventListener("input", () => {
+          const q = searchInput.value.trim().toLowerCase();
+          if (!q) {
+            filtered = data;
+            renderChunk(true);
+            return;
+          }
+          // if search equals 'fca1e' make sure it matches special card
+          filtered = data.filter(
+            (d) =>
+              d.number.includes(q) ||
+              d.heading.toLowerCase().includes(q) ||
+              d.sub.toLowerCase().includes(q) ||
+              (q === "fca1e" && d.special)
+          );
+          renderChunk(true);
+        });
+
+        // initial render (but requires PIN)
+        function unlock(guest) {
+          pinOverlay.style.display = "none";
+          // render first chunk
+          renderChunk(true);
+        }
+
+        pinBtn.addEventListener("click", () => {
+          if (pinInput.value === PIN) {
+            unlock(false);
+          } else {
+            pinInput.value = "";
+            alert("PIN incorrect (simulation). Hint: 99901");
+          }
+        });
+        pinInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") pinBtn.click();
+        });
+        pinGuest.addEventListener("click", () => unlock(true));
+
+        // random jump
+        shuffleBtn.addEventListener("click", () => {
+          const pool = filtered && filtered.length ? filtered : data;
+          const idx = Math.floor(Math.random() * pool.length);
+          onCardClick(pool[idx]);
+        });
+
+        // small HTML escape
+        function escapeHtml(s) {
+          return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        }
+
+        // initial pin overlay visible on page load
+        pinOverlay.style.display = "flex";
+
+        // Accessibility: allow closing modal with Escape
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            if (modal.style.display === "flex") modal.style.display = "none";
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
